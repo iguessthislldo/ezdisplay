@@ -1,0 +1,20 @@
+[Unit]
+Description=ezdisplay client in cage on the built-in display
+After=seatd.service local-fs.target
+Requires=seatd.service
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/conf.d/ezd-kiosk
+Environment=LIBSEAT_BACKEND=seatd
+ExecStartPre=/bin/sh -c 'uid=$(id -u "${EZD_USER}"); mkdir -p "/run/user/$uid"; chown "${EZD_USER}:${EZD_USER}" "/run/user/$uid"'
+ExecStartPre=-/bin/sh -c 'for b in /sys/class/backlight/*; do [ -w "$b/brightness" ] && echo $(( $(cat "$b/max_brightness") * ${EZD_BRIGHTNESS:-50} / 100 )) > "$b/brightness"; done'
+ExecStartPre=-/bin/sh -c 'echo 0 > /sys/class/graphics/fbcon/cursor_blink'
+ExecStart=/bin/sh -c 'exec su -l "${EZD_USER}" -c "XDG_RUNTIME_DIR=/run/user/$(id -u ${EZD_USER}) LIBSEAT_BACKEND=seatd exec /usr/bin/cage -s -- /usr/local/bin/ezd-kiosk-session"'
+Restart=always
+RestartSec=5
+StandardOutput=append:/var/log/ezd-kiosk.log
+StandardError=append:/var/log/ezd-kiosk.log
+
+[Install]
+WantedBy=multi-user.target
