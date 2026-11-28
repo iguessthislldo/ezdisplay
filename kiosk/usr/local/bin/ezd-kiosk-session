@@ -1,0 +1,17 @@
+#!/bin/sh
+# Runs inside cage (the Wayland kiosk compositor): set rotation, then run ezd-linux-client fullscreen.
+. /etc/conf.d/ezd-kiosk
+
+TRANSFORM="${EZD_TRANSFORM:-normal}"
+[ "$TRANSFORM" = 0 ] && TRANSFORM=normal
+OUT=$(wlr-randr 2>/dev/null | awk 'NR==1{print $1}')
+[ -n "$OUT" ] && wlr-randr --output "$OUT" --transform "$TRANSFORM"
+
+# Load device-specific environment tweaks (e.g. GPU driver workarounds)
+for f in /etc/profile.d/*.sh; do
+	[ -r "$f" ] && . "$f"
+done
+
+exec /usr/local/bin/ezd-linux-client \
+	--connect "${EZD_HOST:-127.0.0.1:27183}" \
+	${EZD_WINDOWED}

@@ -1,0 +1,45 @@
+#!/sbin/openrc-run
+# Fullscreen ezdisplay client: cage (Wayland) + ezd-linux-client.
+# Settings: /etc/conf.d/ezd-kiosk
+
+name="ezd-kiosk"
+description="ezdisplay client in cage on the built-in display"
+
+: ${EZD_USER:=user}
+
+supervisor="supervise-daemon"
+command="/usr/bin/cage"
+# -s: allow VT switching (Ctrl+Alt+F2 for a text console if a keyboard is attached)
+command_args="-s -- /usr/local/bin/ezd-kiosk-session"
+command_user="${EZD_USER}"
+respawn_delay=5
+respawn_max=0
+output_log="/var/log/ezd-kiosk.log"
+error_log="/var/log/ezd-kiosk.log"
+
+depend() {
+	need seatd localmount
+	after networkmanager ntpd
+}
+
+start_pre() {
+	local uid b max
+	uid=$(id -u "${EZD_USER}") || { eerror "EZD_USER '${EZD_USER}' does not exist"; return 1; }
+	export XDG_RUNTIME_DIR="/run/user/${uid}"
+	export HOME="$(getent passwd "${EZD_USER}" | cut -d: -f6)"
+	export LIBSEAT_BACKEND=seatd
+
+	checkpath -d -m 0755 -o root:root /run/user
+	checkpath -d -m 0700 -o "${EZD_USER}:${EZD_USER}" "${XDG_RUNTIME_DIR}"
+	checkpath -f -m 0644 -o "${EZD_USER}:${EZD_USER}" /var/log/ezd-kiosk.log
+
+	# Backlight: EZD_BRIGHTNESS is a percentage of the panel's max_brightness
+	for b in /sys/class/backlight/*; do
+		[ -w "$b/brightness" ] || continue
+		max=$(cat "$b/max_brightness")
+		echo $(( max * ${EZD_BRIGHTNESS:-50} / 100 )) > "$b/brightness"
+	done
+
+	# No blinking text cursor behind the compositor
+	echo 0 > /sys/class/graphics/fbcon/cursor_blink 2>/dev/null || true
+}

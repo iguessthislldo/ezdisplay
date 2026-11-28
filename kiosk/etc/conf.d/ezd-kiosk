@@ -1,0 +1,16 @@
+# ezd-kiosk settings. After editing: sudo rc-service ezd-kiosk restart
+
+# Host address (ezd-host listens here; use adb forward tcp:27183 tcp:27183)
+EZD_HOST="127.0.0.1:27183"
+
+# Screen rotation: normal (or 0) | 90 | 180 | 270
+EZD_TRANSFORM="normal"
+
+# Backlight brightness in percent (lower = less power, less heat)
+EZD_BRIGHTNESS="50"
+
+# User the client runs as (set by install.sh)
+EZD_USER="user"
+
+# Start in windowed mode instead of fullscreen (for testing)
+# EZD_WINDOWED="--windowed"
